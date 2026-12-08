@@ -35,6 +35,10 @@ label{display:block;font-size:13.5px;font-weight:700;color:#40584e;margin:14px 0
 input{width:100%;padding:13px 12px;border:1.5px solid #cfddd5;border-radius:12px;font-size:16px;
   outline:none;background:#fbfdfc;transition:border-color .15s,box-shadow .15s}
 input:focus{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(11,110,79,.16);background:#fff}
+select{width:100%;padding:13px 12px;border:1.5px solid #cfddd5;border-radius:12px;font-size:16px;
+  outline:none;background:#fbfdfc;font-family:inherit;color:var(--ink)}
+select:focus{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(11,110,79,.16);background:#fff}
+.serdoc{font-size:13px;font-weight:800;color:#095c42;margin:15px 2px 7px}
 button{font-family:inherit}
 .go{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;cursor:pointer;
   background:linear-gradient(135deg,#0a6b4c,#095c42);color:#fff;font-size:16.5px;font-weight:800;
@@ -157,6 +161,25 @@ details.chg summary{cursor:pointer;font-weight:800;color:#095c42;font-size:14.5p
         <div class="okmsg" id="chgOk"></div>
       </details>
     </div>
+    <div class="card" style="margin-top:16px">
+      <h2>🗓 ডাক্তারের সিরিয়াল (অনলাইন)</h2>
+      <p class="hint">ডাক্তার আর তারিখ বেছে অনলাইনে নেওয়া সিরিয়ালের তালিকা দেখুন।</p>
+      <label for="serDoc">ডাক্তার</label>
+      <select id="serDoc">
+        <option value="">সব ডাক্তার</option>
+        <option value="razia">Dr. Razia Sultana</option>
+        <option value="debjani">Dr. Debjani Biswas</option>
+        <option value="mamun">Dr. Md. Mamun Parvez</option>
+        <option value="subrata">Dr. Subrata Kumar Biswas</option>
+        <option value="bandhan">Dr. বাঁধন কুমার সাহা</option>
+      </select>
+      <label for="serDate">তারিখ</label>
+      <input id="serDate" type="date">
+      <button class="go" id="serBtn" onclick="loadSerials()">তালিকা দেখুন</button>
+      <div class="count" id="serCount"></div>
+      <div class="err" id="serErr"></div>
+      <div id="serList"></div>
+    </div>
 
     <div id="repView">
       <div class="bar">
@@ -250,10 +273,12 @@ function enterPanel(rows){
   showOnly('panel'); $('panel').style.display='block';
   closeReport();
   if(rows) renderList(rows); else loadList('');
+  initSerials(); loadSerials();
 }
 function lockPanel(){
   PIN = null;
   $('repList').innerHTML=''; $('count').textContent='';
+  var sl=$('serList'); if(sl) sl.innerHTML=''; var sc=$('serCount'); if(sc) sc.textContent='';
   $('pinIn').value='';
   closeReport();
   showOnly('loginCard');
@@ -288,6 +313,36 @@ function renderList(rows){
       el.addEventListener('keydown', function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); go(); } });
     })(cards[i]);
   }
+}
+function dhakaDateStr(){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()); }catch(e){ return ''; } }
+function bnNum(n){ return String(n).replace(/\d/g, function(d){ return '০১২৩৪৫৬৭৮৯'[+d]; }); }
+function initSerials(){ var d=$('serDate'); if(d && !d.value) d.value = dhakaDateStr(); }
+function loadSerials(){
+  if(!PIN) return;
+  hideErr('serErr');
+  $('serCount').textContent='সিরিয়াল আনা হচ্ছে…';
+  rpc('owner_list_serials', {p_pin:PIN, p_doctor_key:$('serDoc').value, p_date:$('serDate').value || ''}).then(function(rows){
+    renderSerials(rows || []);
+  }).catch(function(e){
+    $('serCount').textContent='';
+    if(/invalid pin/i.test(e.message)){ lockPanel(); showErr('loginErr','❌ PIN এর মেয়াদ শেষ — আবার PIN দিয়ে ঢুকুন।'); }
+    else if(/could not find the function|PGRST202|owner_list_serials/i.test(e.message)) showErr('serErr','সিরিয়ালের server setup এখনো বাকি আছে — Supabase-এ serial.sql একবার চালাতে হবে। setup হলেই তালিকা এখানে আসবে।');
+    else showErr('serErr','সিরিয়ালের তালিকা আনা যায়নি — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।');
+  });
+}
+function renderSerials(rows){
+  $('serCount').textContent = 'মোট ' + bnNum(rows.length) + ' টা সিরিয়াল';
+  if(!rows.length){ $('serList').innerHTML = '<div class="empty">এই তারিখে কোনো অনলাইন সিরিয়াল নেই।</div>'; return; }
+  var h='', lastDoc='';
+  rows.forEach(function(r){
+    if(r.doctor_name !== lastDoc){ lastDoc = r.doctor_name; h += '<div class="serdoc">' + esc(r.doctor_name) + '</div>'; }
+    var t = '';
+    try{ t = new Intl.DateTimeFormat('bn-BD',{timeZone:'Asia/Dhaka',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(r.created_at)); }catch(e){}
+    h += '<div class="rep" style="cursor:default"><div class="rmain"><div class="rn">' + esc(r.patient_name || '—')
+      + '</div><div class="rm">' + esc(r.phone || '') + (t ? ' · নেওয়া: ' + esc(t) : '')
+      + '</div></div><div class="rid">সিরিয়াল ' + bnNum(r.serial_no) + '</div></div>';
+  });
+  $('serList').innerHTML = h;
 }
 function openReport(no){
   hideErr('repErr');
