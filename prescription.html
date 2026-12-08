@@ -1,11 +1,9 @@
 <!DOCTYPE html>
-<!-- PLACEHOLDER: the online-prescription job replaces this file with the
-     real prescription viewer. The landing page (index.html) links here. -->
 <html lang="bn">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>প্রেসক্রিপশন দেখুন — Janata Diagnostic Center</title>
+<title>অনলাইন প্রেসক্রিপশন — Janata Diagnostic Center</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--emerald:#0b6e4f;--deep:#06402d;--gold:#c9a227;--ink:#18302a;--muted:#5c7268;--line:#d7e3dc}
@@ -28,6 +26,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);
   font-size:12.5px;padding:6px 12px;line-height:1.5}
 /* ---------- layout ---------- */
 .wrap{max-width:600px;margin:0 auto;padding:18px 14px 34px}
+.home{display:inline-block;margin-bottom:12px;color:#095c42;font-weight:700;text-decoration:none;font-size:14.5px}
 .card{background:#fff;border-radius:18px;padding:20px 18px;
   box-shadow:0 10px 30px rgba(11,60,45,.13),0 2px 6px rgba(11,60,45,.07);border:1px solid #e3ede7}
 .card h2{font-size:17px;color:#095c42;display:flex;align-items:center;gap:7px}
@@ -54,24 +53,11 @@ button{font-family:inherit}
 .btn-img{background:linear-gradient(135deg,#d97706,#b45309);box-shadow:0 5px 14px rgba(217,119,6,.30)}
 .sheetwrap{background:linear-gradient(180deg,#dfe9e3,#cfddd4);border-radius:18px;padding:10px;
   box-shadow:inset 0 1px 4px rgba(11,60,45,.15)}
-#repFrame{width:100%;height:80vh;min-height:430px;border:0;border-radius:10px;background:#fff;
+#rxFrame{width:100%;height:80vh;min-height:430px;border:0;border-radius:10px;background:#fff;
   box-shadow:0 10px 30px rgba(11,40,30,.28);display:block}
 .foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:20px;line-height:1.7}
 .foot a{color:var(--emerald);font-weight:700;text-decoration:none}
 .foot .own{color:#7d8f86;font-size:12px}
-.opts{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
-.opt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;text-decoration:none;cursor:pointer;
-  border-radius:18px;padding:18px 16px;color:#fff;border:0;font-family:inherit;
-  box-shadow:0 10px 24px rgba(11,60,45,.20);transition:transform .06s,filter .15s}
-.opt:active{transform:scale(.985)}
-.opt .oic{font-size:30px;line-height:1;flex:none}
-.opt .omain{flex:1;min-width:0}
-.opt .ot{display:block;font-size:19px;font-weight:800;line-height:1.25}
-.opt .os{display:block;font-size:12.5px;opacity:.88;margin-top:3px;line-height:1.45}
-.opt .oarr{font-size:26px;font-weight:800;opacity:.75;flex:none}
-.o-report{background:linear-gradient(135deg,#0a6b4c,#06402d)}
-.o-rx{background:linear-gradient(135deg,#2563eb,#1e3a8a)}
-.o-serial{background:linear-gradient(135deg,#d97706,#92400e)}
 @media (min-width:640px){ .top h1{font-size:25px} .wrap{padding-top:24px} }
 </style>
 </head>
@@ -84,20 +70,112 @@ button{font-family:inherit}
       <div class="en">Janata Diagnostic Center</div>
       <div class="phones">
         <a class="phone" href="tel:01952548091">☎ 01952-548091</a>
-        <a class="phone" href="tel:01825518328">☎ 01825-518328</a>
       </div>
     </div>
   </div>
   <div class="band">Janata Mor, PC Complex (2nd floor), beside Krishi Bank, Bhushan School Road, Kaliganj, Jhenaidah</div>
 </div>
 <div class="wrap">
+  <a class="home" href="index.html">‹ হোম — সব সেবা</a>
   <div class="card">
-    <h2>💊 প্রেসক্রিপশন দেখুন</h2>
-    <p class="hint">এই সেবাটি <b>শীঘ্রই আসছে</b> — চালু হলেই প্রেসক্রিপশন নম্বর আর মোবাইল নম্বর দিয়ে এখান থেকে আপনার প্রেসক্রিপশন দেখতে পারবেন। আপাতত প্রয়োজনে সেন্টারে ফোন করুন।</p>
-    <a href="index.html" style="display:block;text-align:center;margin-top:18px;padding:14px;border-radius:12px;background:linear-gradient(135deg,#0a6b4c,#095c42);color:#fff;font-size:16.5px;font-weight:800;text-decoration:none">← মূল পেজে ফিরুন</a>
+    <h2>💊 আপনার প্রেসক্রিপশন দেখুন</h2>
+    <p class="hint">ডাক্তারের দেওয়া <b>প্রেসক্রিপশন নম্বর</b> আর আপনার <b>মোবাইল নম্বর</b> দিন — কোনো app বা অ্যাকাউন্ট লাগবে না।</p>
+    <label for="no">প্রেসক্রিপশন নম্বর (Prescription No.)</label>
+    <input id="no" type="text" placeholder="যেমন: RX-A1B2C3-20261208-001" autocomplete="off" style="text-transform:uppercase">
+    <label for="phone">মোবাইল নম্বর (Mobile No.)</label>
+    <input id="phone" type="tel" placeholder="যেমন: 01712345678" autocomplete="off">
+    <button id="go" onclick="findRx()">প্রেসক্রিপশন দেখুন</button>
+    <div class="err" id="err"></div>
   </div>
-  <p class="foot">সমস্যা হলে ফোন করুন: <a href="tel:01952548091">01952-548091</a> · <a href="tel:01825518328">01825-518328</a><br>
+  <div id="result">
+    <div class="bar">
+      <button class="btn-print" onclick="printRx()">🖨 প্রিন্ট / PDF</button>
+      <button class="btn-img" onclick="downloadImage('png')">🖼 PNG ছবি</button>
+      <button class="btn-img" onclick="downloadImage('jpg')">🖼 JPG ছবি</button>
+    </div>
+    <div class="sheetwrap"><iframe id="rxFrame" title="prescription"></iframe></div>
+  </div>
+  <p class="foot">সমস্যা হলে ফোন করুন: <a href="tel:01952548091">01952-548091</a><br>
   <span class="own">Powered by Janata Diagnostic Center · Owner: Abdullah Al Noman</span></p>
 </div>
+<script>
+var SB_URL = 'https://xgapjajzsjzgtkjbqqlu.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnYXBqYWp6c2p6Z3RramJxcWx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwODAwNjAsImV4cCI6MjEwOTY1NjA2MH0.OX6Z1c0zAS1lEicKMykXl8s5pgnnTX57uBjn9Ldaeak';
+function $(id){ return document.getElementById(id); }
+/* Institution scope: each institution has its OWN QR code, whose
+   link carries that institution's key (?inst=...). Arriving via
+   such a link, lookups are limited to that institution alone —
+   another institution's prescription can never appear here.
+   Without the parameter (shared landing page), the scope comes
+   from the institution tag inside the prescription number itself. */
+var INST = (function(){ var v = new URLSearchParams(location.search).get('inst'); return (v && /^I-[0-9a-f]{40}$/.test(v)) ? v : null; })();
+(function(){ var q = new URLSearchParams(location.search).get('no'); if(q) $('no').value = q.toUpperCase(); })();
+['no','phone'].forEach(function(id){ $(id).addEventListener('keydown', function(e){ if(e.key==='Enter') findRx(); }); });
+function showErr(msg){ var e=$('err'); e.textContent=msg; e.style.display='block'; }
+function findRx(){
+  var no = $('no').value.trim().toUpperCase(), ph = $('phone').value.trim();
+  $('err').style.display='none'; $('result').style.display='none';
+  if(!no || !ph){ showErr('প্রেসক্রিপশন নম্বর আর মোবাইল নম্বর — দুটোই দিন।'); return; }
+  var btn=$('go'); btn.disabled=true; btn.textContent='খুঁজছি…';
+  fetch(SB_URL + '/rest/v1/rpc/get_prescription', {
+    method:'POST',
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
+    body: JSON.stringify({p_no:no, p_phone:ph, p_inst:INST})
+  }).then(function(r){ return r.json(); }).then(function(rows){
+    btn.disabled=false; btn.textContent='প্রেসক্রিপশন দেখুন';
+    if(rows && rows.length && rows[0].html){
+      $('rxFrame').srcdoc = rows[0].html;
+      $('result').style.display='block';
+      $('result').scrollIntoView({behavior:'smooth'});
+    } else {
+      showErr('প্রেসক্রিপশন পাওয়া যায়নি। প্রেসক্রিপশন নম্বর আর মোবাইল নম্বরটা মিলিয়ে আবার চেষ্টা করুন — মোবাইল নম্বরটা প্রেসক্রিপশন করার সময় যেটা দিয়েছিলেন, সেটাই দিতে হবে।');
+    }
+  }).catch(function(){
+    btn.disabled=false; btn.textContent='প্রেসক্রিপশন দেখুন';
+    showErr('ইন্টারনেট সংযোগে সমস্যা হচ্ছে — একটু পরে আবার চেষ্টা করুন।');
+  });
+}
+function printRx(){
+  var f=$('rxFrame'); if(f.contentWindow){ f.contentWindow.focus(); f.contentWindow.print(); }
+}
+/* প্রেসক্রিপশনকে ছবি (PNG/JPG) হিসেবে ডাউনলোড — sheet-এর page-টা
+   canvas-এ এঁকে file বানানো হয়; না হলে Print/PDF ব্যবহারের পরামর্শ। */
+function downloadImage(fmt){
+  var f=$('rxFrame');
+  try{
+    var doc=f.contentDocument;
+    if(!doc || !doc.documentElement) throw new Error('no prescription');
+    var w=Math.max(doc.body?doc.body.scrollWidth:0, doc.documentElement.scrollWidth, 816);
+    var h=Math.max(doc.body?doc.body.scrollHeight:0, doc.documentElement.scrollHeight, 1056);
+    var xml=new XMLSerializer().serializeToString(doc.documentElement);
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'
+      +'<foreignObject x="0" y="0" width="'+w+'" height="'+h+'">'+xml+'</foreignObject></svg>';
+    var url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var scale=2, cv=document.createElement('canvas');
+        cv.width=w*scale; cv.height=h*scale;
+        var cx=cv.getContext('2d');
+        cx.fillStyle='#ffffff'; cx.fillRect(0,0,cv.width,cv.height);
+        cx.drawImage(img,0,0,cv.width,cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function(blob){
+          if(!blob){ showErr('ছবি তৈরি হয়নি — "প্রিন্ট / PDF" বোতাম দিয়ে PDF নামিয়ে নিন।'); return; }
+          var a=document.createElement('a');
+          a.href=URL.createObjectURL(blob);
+          a.download='prescription.'+fmt;
+          document.body.appendChild(a); a.click();
+          setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+        }, fmt==='jpg'?'image/jpeg':'image/png', 0.92);
+      }catch(e){ showErr('ছবি তৈরি হয়নি — "প্রিন্ট / PDF" বোতাম দিয়ে PDF নামিয়ে নিন।'); }
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); showErr('ছবি তৈরি হয়নি — "প্রিন্ট / PDF" বোতাম দিয়ে PDF নামিয়ে নিন।'); };
+    img.src=url;
+  }catch(e){
+    showErr('ছবি তৈরি হয়নি — "প্রিন্ট / PDF" বোতাম দিয়ে PDF নামিয়ে নিন।');
+  }
+}
+</script>
 </body>
 </html>
