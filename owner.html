@@ -196,8 +196,8 @@ details.chg summary{cursor:pointer;font-weight:800;color:#095c42;font-size:14.5p
   <p class="foot"><span class="own">শুধু মালিকের জন্য · Powered by Janata Diagnostic Center · Owner: Abdullah Al Noman</span></p>
 </div>
 <script>
-var SB_URL = 'https://xgapjajzsjzgtkjbqqlu.supabase.co';
-var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnYXBqYWp6c2p6Z3RramJxcWx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwODAwNjAsImV4cCI6MjEwOTY1NjA2MH0.OX6Z1c0zAS1lEicKMykXl8s5pgnnTX57uBjn9Ldaeak';
+var SB_URL = 'https://ejnntjpdqkznkkfxwuch.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqbm50anBkcWt6bmtrZnh3dWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTIxNDIsImV4cCI6MjExMjQ2ODE0Mn0.DrSk6yBsD1n2J05j0RppT7et55BaUXL4wIm00fwsjGI';
 var PIN = null; /* session only — kept in memory, never stored in the browser */
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -206,8 +206,35 @@ function hideErr(id){ $(id).style.display='none'; }
 function isSetupPending(msg){ return /could not find the function|PGRST202|owner_pin_status|owner_list_reports|owner_set_pin/i.test(msg||''); }
 var SETUP_MSG = 'সার্ভারের setup এখনো বাকি আছে — Supabase-এ owner panel-এর SQL টা একবার চালাতে হবে (owner_panel.sql)। setup হলে এই প্যানেল নিজে থেকেই চালু হয়ে যাবে।';
 
+/* v1.4.1 — resilient fetch: 15s timeout per attempt, network-level
+   failures (and 502/503/504) retried twice with a short pause, so
+   one dropped first connection no longer strands the panel. A real
+   server answer (including a wrong-PIN 4xx) is never retried. */
+function rpcFetch(url, opts){
+  var delays = [800, 2000];
+  function attempt(i){
+    return new Promise(function(resolve, reject){
+      var ctl = null, timer = null;
+      try { ctl = new AbortController(); } catch(e) {}
+      var o = {}; for (var k in opts) o[k] = opts[k];
+      if (ctl) { o.signal = ctl.signal; timer = setTimeout(function(){ try { ctl.abort(); } catch(e) {} }, 15000); }
+      fetch(url, o).then(function(r){
+        if (timer) clearTimeout(timer);
+        if ((r.status === 502 || r.status === 503 || r.status === 504) && i < delays.length) {
+          setTimeout(function(){ attempt(i + 1).then(resolve, reject); }, delays[i]);
+        } else resolve(r);
+      }, function(err){
+        if (timer) clearTimeout(timer);
+        if (i < delays.length) setTimeout(function(){ attempt(i + 1).then(resolve, reject); }, delays[i]);
+        else reject(err);
+      });
+    });
+  }
+  return attempt(0);
+}
+
 function rpc(name, body){
-  return fetch(SB_URL + '/rest/v1/rpc/' + name, {
+  return rpcFetch(SB_URL + '/rest/v1/rpc/' + name, {
     method:'POST',
     headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
     body: JSON.stringify(body || {})

@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Hardening (v2.16.0 audit item 7): uploaded prescription HTML is
+     untrusted. It is sanitized (sanitizeRxHtml below) AND shown in a
+     sandboxed iframe with NO allow-scripts, so even a forged upload
+     cannot run code on this page. CSP keeps this page itself from
+     loading anything except its own inline code + the Supabase RPC. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://ejnntjpdqkznkkfxwuch.supabase.co; frame-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <title>অনলাইন প্রেসক্রিপশন — Janata Diagnostic Center</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -93,14 +99,14 @@ button{font-family:inherit}
       <button class="btn-img" onclick="downloadImage('png')">🖼 PNG ছবি</button>
       <button class="btn-img" onclick="downloadImage('jpg')">🖼 JPG ছবি</button>
     </div>
-    <div class="sheetwrap"><iframe id="rxFrame" title="prescription"></iframe></div>
+    <div class="sheetwrap"><iframe id="rxFrame" title="prescription" sandbox="allow-same-origin allow-modals"></iframe></div>
   </div>
   <p class="foot">সমস্যা হলে ফোন করুন: <a href="tel:01952548091">01952-548091</a><br>
   <span class="own">Powered by Janata Diagnostic Center · Owner: Abdullah Al Noman</span></p>
 </div>
 <script>
-var SB_URL = 'https://xgapjajzsjzgtkjbqqlu.supabase.co';
-var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhnYXBqYWp6c2p6Z3RramJxcWx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwODAwNjAsImV4cCI6MjEwOTY1NjA2MH0.OX6Z1c0zAS1lEicKMykXl8s5pgnnTX57uBjn9Ldaeak';
+var SB_URL = 'https://ejnntjpdqkznkkfxwuch.supabase.co';
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqbm50anBkcWt6bmtrZnh3dWNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4OTIxNDIsImV4cCI6MjExMjQ2ODE0Mn0.DrSk6yBsD1n2J05j0RppT7et55BaUXL4wIm00fwsjGI';
 function $(id){ return document.getElementById(id); }
 /* Institution scope: each institution has its OWN QR code, whose
    link carries that institution's key (?inst=...). Arriving via
@@ -111,6 +117,34 @@ function $(id){ return document.getElementById(id); }
 var INST = (function(){ var v = new URLSearchParams(location.search).get('inst'); return (v && /^I-[0-9a-f]{40}$/.test(v)) ? v : null; })();
 (function(){ var q = new URLSearchParams(location.search).get('no'); if(q) $('no').value = q.toUpperCase(); })();
 ['no','phone'].forEach(function(id){ $(id).addEventListener('keydown', function(e){ if(e.key==='Enter') findRx(); }); });
+
+/* Strict sanitizer for uploaded prescription HTML (v2.16.0).
+   The sheet is the app's own designed markup (divs/tables/inline
+   styles/<style>), which needs NO script, NO event handlers, NO
+   forms/frames/objects and NO javascript: URLs — all of those are
+   stripped here, and the sandboxed iframe (no allow-scripts) is
+   the second wall. Pure string function: unit-tested in Node. */
+function sanitizeRxHtml(html){
+  var out = String(html == null ? '' : html);
+  // whole dangerous elements, including their content
+  out = out.replace(/<(script|iframe|object|embed|form|noscript|template|title|textarea|select|button|input|link|meta|base|frame|frameset|applet|audio|video|source|track)\b[\s\S]*?(?:<\/\1\s*>|\/>|>)/gi, '');
+  out = out.replace(/<\/?(script|iframe|object|embed|form|noscript|template|title|textarea|select|button|input|link|meta|base|frame|frameset|applet|audio|video|source|track)\b[^>]*>/gi, '');
+  // event-handler attributes (onclick=, onerror=, ...) quoted or bare
+  out = out.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  // javascript:/vbscript:/data:text/html URLs in href/src/action/etc
+  out = out.replace(/\s(href|src|action|formaction|xlink:href|background|poster)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,
+    function(m, attr, val){
+      var v = val.replace(/^["']|["']$/g, '').replace(/[\u0000-\u0020]/g, '').toLowerCase();
+      if (v.indexOf('javascript:') === 0 || v.indexOf('vbscript:') === 0 ||
+          v.indexOf('data:text/html') === 0) return '';
+      return m;
+    });
+  // CSS that can load/run things: @import, expression(), javascript: urls
+  out = out.replace(/@import[^;]+;/gi, '');
+  out = out.replace(/expression\s*\([^)]*\)/gi, '');
+  out = out.replace(/url\s*\(\s*['"]?\s*(javascript:|vbscript:|data:text\/html)[^)]*\)/gi, 'url()');
+  return out;
+}
 function showErr(msg){ var e=$('err'); e.textContent=msg; e.style.display='block'; }
 function findRx(){
   var no = $('no').value.trim().toUpperCase(), ph = $('phone').value.trim();
@@ -124,7 +158,7 @@ function findRx(){
   }).then(function(r){ return r.json(); }).then(function(rows){
     btn.disabled=false; btn.textContent='প্রেসক্রিপশন দেখুন';
     if(rows && rows.length && rows[0].html){
-      $('rxFrame').srcdoc = rows[0].html;
+      $('rxFrame').srcdoc = sanitizeRxHtml(rows[0].html);
       $('result').style.display='block';
       $('result').scrollIntoView({behavior:'smooth'});
     } else {
